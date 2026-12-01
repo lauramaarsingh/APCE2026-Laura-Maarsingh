@@ -79,6 +79,13 @@ ggplot(data_F, aes(x=annual_density, y=clutchsize)) +
 # check residuals
 plot(m1)
 hist(residuals(m1))
+
+
+library (DHARMa)
+testDispersion(m1) #non-significant, so no overdispersion
+testZeroInflation(m1) #non-significant, so no zero-inflation
+testUniformity(m1) #significant, so residuals are not uniform, which is a problem. This is likely due to the fact that we have repeated measurements of females across years, which violates the assumption of independence of observations.
+
 ```
 
 # step 2. linear regression - density as factor
@@ -88,7 +95,7 @@ data_F <- data_F |>
 
 
 m2<-lm(clutchsize~density_cat, data=data_F)
-summary(m2)
+summary(m2) #treats density as a factor, so it will give you the mean clutch size per density category and the difference between them. Here, you can see that the lowest and highest density differ around 2 eggs in clutch size (highest is -2.2225).
 ```
 
 # step 3. linear regression - taking annual means
