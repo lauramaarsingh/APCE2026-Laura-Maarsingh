@@ -136,7 +136,6 @@ m4 <- glmmTMB::glmmTMB(
 m4
 summary(m4)
 confint(m4)
-
 ```
 
 # calculating repeatability of clutch size based on m4
@@ -155,7 +154,7 @@ var_residual <- sigma(m4)^2
 
 # Calculate repeatability
 R_m4 <- var_individual / (var_individual + var_residual)
-R_m4
+R_m4 #53% of variance in clutch size is explained by differences between females, the rest is explained by within female variation (e.g. environmental variation)
 ```
 
 # adding a fixed effect
@@ -184,7 +183,7 @@ var_residual <- sigma(m5)^2
 
 # Calculate repeatability
 R_m5 <- var_individual / (var_individual + var_residual)
-R_m5
+R_m5 #now 54% of variance in clutch size is explained by differences between females, the rest is explained by within female variation (e.g. environmental variation). The residual variance is slightly lower than in m4, which means that the fixed effect of annual density explains some of the within female variation in clutch size.
 ```
 # adding a random effect
 ```{r}
