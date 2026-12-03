@@ -2,3 +2,47 @@
 
 This is a simple mini project for the APCE2026 course. 
 
+# First read the setup file for functions as reading your google sheet database. 
+```{r}
+# include the setup file 
+source(here::here("scripts","01-setup.R"))
+```
+
+# authenticate & read the Google sheets database
+
+```{r}
+data<-read_gsdb("https://docs.google.com/spreadsheets/d/1p6LpEnmEB0ROeSyBkrhJqNT1NQQUsVqwZfPISjeNRzs")
+
+
+
+```
+
+
+# modeling trait~(1|id)
+
+```{r}
+
+
+```
+
+# modelling  trait~(1|id) + (1|yr)
+
+```{r}
+
+
+```
+
+# modelling trait~(1|id) + (1|yr) + annual fixed effect
+
+```{r}
+
+
+```
+
+
+# moddeling trait~within + between +(1|id) 
+
+```{r}
+
+
+```
