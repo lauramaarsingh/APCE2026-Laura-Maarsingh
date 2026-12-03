@@ -13,14 +13,31 @@ source(here::here("scripts","01-setup.R"))
 ```{r}
 data<-read_gsdb("https://docs.google.com/spreadsheets/d/1p6LpEnmEB0ROeSyBkrhJqNT1NQQUsVqwZfPISjeNRzs")
 
-
-
+rep<- data$fact_reproduction
 ```
 
 
 # modeling trait~(1|id)
 
 ```{r}
+m1<- glmmTMB::glmmTMB(fledged~(1|individual_id), data=rep)
+summary(m1)
+
+# calculating repeatability of clutch size based on m1
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m1)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m1)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m1)^2
+
+# Calculate repeatability
+R_m1 <- var_individual / (var_individual + var_residual)
+R_m1 #[1] 0.128772
 
 
 ```
@@ -28,14 +45,50 @@ data<-read_gsdb("https://docs.google.com/spreadsheets/d/1p6LpEnmEB0ROeSyBkrhJqNT
 # modelling  trait~(1|id) + (1|yr)
 
 ```{r}
+m2<- glmmTMB::glmmTMB(fledged~(1|individual_id) + (1|year), data=rep)
+summary(m2)
 
+
+# calculating repeatability of clutch size based on m2
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m2)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m2)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m2)^2
+
+# Calculate repeatability
+R_m2 <- var_individual / (var_individual + var_residual)
+R_m2 #[1] 0.1464445
 
 ```
 
 # modelling trait~(1|id) + (1|yr) + annual fixed effect
 
 ```{r}
+m3<- glmmTMB::glmmTMB(fledged~ min_age + (1|individual_id) + (1|year), data=rep)
+summary(m3)
 
+
+# calculating repeatability of clutch size based on m3
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m3)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m3)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m3)^2
+
+# Calculate repeatability
+R_m3 <- var_individual / (var_individual + var_residual)
+R_m3 #[1] 0.1108402
 
 ```
 
