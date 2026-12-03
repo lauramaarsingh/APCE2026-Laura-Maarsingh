@@ -1,0 +1,4 @@
+# mini project
+
+This is a simple mini project for the APCE2026 course. 
+
