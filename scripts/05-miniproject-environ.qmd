@@ -1,0 +1,173 @@
+# mini project
+
+This is a simple mini project for the APCE2026 course. 
+
+# First read the setup file for functions as reading your google sheet database. 
+```{r}
+# include the setup file 
+source(here::here("scripts","01-setup.R"))
+```
+
+# authenticate & read the Google sheets database
+
+```{r}
+data<-read_gsdb("https://docs.google.com/spreadsheets/d/1p6LpEnmEB0ROeSyBkrhJqNT1NQQUsVqwZfPISjeNRzs")
+
+str(data)
+
+rep<- data$fact_reproduction
+str(rep)
+environ<-data$dim_years
+str(environ)
+```
+
+
+# reproductive parameter: fledged/eggs 
+To have a better idea of actual reproductive success I want to look at the proportion of eggs actually fledging. 
+
+```{r}
+rep<- rep |>
+  mutate(fledged = fledged/eggs)|>
+  drop_na(fledged)
+
+
+```
+
+# coupling rep and environ dataframes
+
+```{r}
+rep <- merge(rep, environ, by = "year")
+str(rep)
+```
+
+# modeling trait~(1|id)
+
+```{r}
+m1<- glmmTMB::glmmTMB(fledged~(1|individual_id), data=rep)
+summary(m1)
+
+# calculating repeatability of clutch size based on m1
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m1)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m1)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m1)^2
+
+# Calculate repeatability
+R_m1 <- var_individual / (var_individual + var_residual)
+R_m1 #[1] 0.09961122
+
+
+```
+
+# modelling  trait~(1|id) + (1|yr)
+
+```{r}
+m2<- glmmTMB::glmmTMB(fledged~(1|individual_id) + (1|year), data=rep)
+summary(m2)
+
+
+# calculating repeatability of clutch size based on m2
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m2)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m2)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m2)^2
+
+# Calculate repeatability
+R_m2 <- var_individual / (var_individual + var_residual)
+R_m2 #[1] 0.1056731
+
+```
+
+# modelling trait~(1|id) + (1|yr) + annual fixed effect
+Now I am going to look at vole_march and how its affecting the proportion of eggs fledging.
+
+```{r}
+m3<- glmmTMB::glmmTMB(fledged~ vole_march + (1|individual_id) + (1|year), data=rep)
+summary(m3)
+
+
+# calculating repeatability of clutch size based on m3
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m3)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m3)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m3)^2
+
+# Calculate repeatability
+R_m3 <- var_individual / (var_individual + var_residual)
+R_m3 #[1] 0.09567565
+
+```
+
+
+# moddeling trait~within + between +(1|id) 
+
+```{r}
+# first create the within (min_age - age_between) and between (mean)
+rep <- rep |>
+  group_by(individual_id) |>
+  mutate(
+    vole_between = mean(min_age),            # individual's mean age (between-individual effect)
+    age_within  = min_age - age_between     # deviation from own mean (within-individual effect)
+  ) |>
+  ungroup() 
+
+# Model 4
+m4 <- glmmTMB::glmmTMB(
+  fledged ~ age_within + age_between + (1 | individual_id),
+  data = rep
+)
+summary(m4)
+
+# calculating repeatability of clutch size based on m4
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m4)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m4)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m4)^2
+
+# Calculate repeatability
+R_m4 <- var_individual / (var_individual + var_residual)
+R_m4 #[1] 0.09288678
+
+
+
+```
+
+
+# modelling trait ~ annual fixed effect 
+
+```{r}
+m5<- lm (fledged~ hellman_winter, data=rep)
+
+summary(m5)
+
+#Plot
+ggplot(rep, aes(hellmann_winter, fledged)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm") +
+  labs(x = "Hellman winter index", y = "Fledged/eggs ratio")
+
+```
