@@ -13,9 +13,24 @@ source(here::here("scripts","01-setup.R"))
 ```{r}
 data<-read_gsdb("https://docs.google.com/spreadsheets/d/1p6LpEnmEB0ROeSyBkrhJqNT1NQQUsVqwZfPISjeNRzs")
 
+str(data)
+
 rep<- data$fact_reproduction
+str(rep)
+
 ```
 
+
+# reproductive parameter: fledged/eggs 
+To have a better idea of actual reproductive success I want to look at the proportion of eggs actually fledging. 
+
+```{r}
+rep<- rep |>
+  mutate(fledged = fledged/eggs)|>
+  drop_na(fledged)
+
+
+```
 
 # modeling trait~(1|id)
 
@@ -37,7 +52,7 @@ var_residual <- sigma(m1)^2
 
 # Calculate repeatability
 R_m1 <- var_individual / (var_individual + var_residual)
-R_m1 #[1] 0.128772
+R_m1 #[1] 0.09961122
 
 
 ```
@@ -63,7 +78,7 @@ var_residual <- sigma(m2)^2
 
 # Calculate repeatability
 R_m2 <- var_individual / (var_individual + var_residual)
-R_m2 #[1] 0.1464445
+R_m2 #[1] 0.1056731
 
 ```
 
@@ -88,7 +103,7 @@ var_residual <- sigma(m3)^2
 
 # Calculate repeatability
 R_m3 <- var_individual / (var_individual + var_residual)
-R_m3 #[1] 0.1108402
+R_m3 #[1] 0.09567565
 
 ```
 
@@ -96,6 +111,54 @@ R_m3 #[1] 0.1108402
 # moddeling trait~within + between +(1|id) 
 
 ```{r}
+# first create the within (min_age - age_between) and between (mean)
+rep <- rep |>
+  group_by(individual_id) |>
+  mutate(
+    age_between = mean(min_age),            # individual's mean age (between-individual effect)
+    age_within  = min_age - age_between     # deviation from own mean (within-individual effect)
+  ) |>
+  ungroup() 
 
+# Model 4
+m4 <- glmmTMB::glmmTMB(
+  fledged ~ age_within + age_between + (1 | individual_id),
+  data = rep
+)
+summary(m4)
+
+# calculating repeatability of clutch size based on m4
+# Extract variance components
+var_components <- as.data.frame(glmmTMB::VarCorr(m4)$cond)
+print(var_components)
+names(var_components)
+
+# Random effect variance
+var_individual <- as.numeric(glmmTMB::VarCorr(m4)$cond$individual_id[1, 1])
+
+# Residual variance
+var_residual <- sigma(m4)^2
+
+# Calculate repeatability
+R_m4 <- var_individual / (var_individual + var_residual)
+R_m4 #[1] 0.09288678
+
+
+
+```
+
+
+# modelling trait ~ annual fixed effect 
+
+```{r}
+m5<- lm (fledged~ min_age, data=rep)
+
+summary(m5)
+
+#Plot
+ggplot(rep, aes(min_age, fledged)) +
+  geom_point(alpha = 0.5) +
+  geom_smooth(method = "lm") +
+  labs(x = "Age", y = "Fledged/eggs ratio")
 
 ```
