@@ -160,48 +160,6 @@ R_m4F #[1] 0.07828017
 ```
 
 
-Plotting the within-between
-
-```{r}
-library(dplyr)
-library(ggplot2)
-
-set.seed(42)
-
-# individual means (one point per bird) -> between-individual pattern
-ind_means <- rep |>
-  group_by(individual_id) |>
-  summarise(mean_age = mean(min_age),
-            mean_fledged = mean(fledged),
-            n = n())
-
-# between line: population prediction across mean ages (within = 0)
-between_line <- data.frame(vole_between = seq(min(rep$vole_between),
-                                              max(rep$vole_between),
-                                              length.out = 100),
-                           vole_within = 0)
-between_line$pred <- predict(m4v, newdata = between_line, re.form = NA)
-
-# within lines: fitted values for a subset of individuals (with >= 3 obs)
-ids <- ind_means |> filter(n >= 3)  |> pull(individual_id)
-within_df <- rep |> filter(individual_id %in% ids)
-within_df$pred <- predict(m4v, newdata = within_df)   # includes random intercept
-
-ggplot() +
-  geom_point(data = ind_means, aes(mean_age, mean_fledged),
-             colour = "grey60", alpha = 0.4) +
-  geom_line(data = within_df,
-            aes(min_age, pred, group = individual_id),
-            colour = "steelblue", alpha = 0.7) +
-  geom_line(data = between_line, aes(vole_between, pred),
-            colour = "firebrick", linewidth = 1.4) +
-  labs(x = "Age", y = "Number of fledglings",
-       caption = "Blue = within-individual slopes; red = between-individual slope; grey = individual means") +
-  theme_classic()
-
-```
-
-
 # modelling trait ~ annual fixed effect 
 
 ```{r}
@@ -233,7 +191,10 @@ ggplot(rep, aes(min_age, fledged)) +
   theme_classic() +
   theme(legend.position = "none")                                  
 
+```
 
+# Another plot option ( inspirtation from Marion's script of Lauwersoog exercise)
+```{r}
 #now without the subset 
 many<-rep |>
     add_count(individual_id) |>

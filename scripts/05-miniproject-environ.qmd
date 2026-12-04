@@ -40,7 +40,17 @@ rep <- merge(rep, environ, by = "year")
 str(rep)
 ```
 
+# filter for female individuals only
+```{r}
+#female is sex = 1 in dim_individuals
+#merge data frame to get sex information into rep dataframe
+rep <- merge(rep, data$dim_individuals[, c("individual_id", "sex")], by = "individual_id")
 
+#then filter for female individuals only
+rep <- rep |>
+  filter(sex == 1)
+
+```
 
 # modeling trait~(1|id)
 
@@ -182,58 +192,6 @@ R_m4v #[1] 0.1311788
 
 ```
 
-Plotting the within-between
-
-```{r} 
-library(dplyr)
-library(ggplot2)
-
-fe <- glmmTMB::fixef(m4v)$cond
-b0 <- fe["(Intercept)"]
-bw <- fe["vole_within"]
-bb <- fe["vole_between"]
-
-set.seed(42)
-ids <- rep |>
-  count(individual_id) |>
-  filter(n >= 3) |>
-  slice_sample(n = 20) |>
-  pull(individual_id)
-
-# Within-individual lines: slope bw, spanning each individual's own observed range
-within_lines <- rep |>
-  filter(individual_id %in% ids) |>
-  group_by(individual_id) |>
-  summarise(vole_between = first(vole_between),
-            xmin = min(vole_march), xmax = max(vole_march), .groups = "drop") |>
-  rowwise() |>
-  reframe(individual_id,
-          vole_march = c(xmin, xmax),
-          fit = b0 + bw * (vole_march - vole_between) + bb * vole_between)
-
-# Between-individual line: slope bb (vole_within = 0, so x = individual mean)
-between_line <- data.frame(
-  vole_march = seq(min(rep$vole_between, na.rm = TRUE),
-                   max(rep$vole_between, na.rm = TRUE), length.out = 100)
-) |>
-  mutate(fit = b0 + bb * vole_march)
-
-ggplot(rep, aes(vole_march, fledged)) +
-  geom_jitter(width = 0, height = 0.1, alpha = 0.15, colour = "grey50") +
-  geom_line(data = within_lines,
-            aes(y = fit, group = individual_id, colour = "Within-individual"),
-            linewidth = 0.8, alpha = 0.8) +
-  geom_line(data = between_line,
-            aes(y = fit, colour = "Between-individual"),
-            linewidth = 1.5) +
-  scale_colour_manual(values = c("Within-individual" = "steelblue",
-                                 "Between-individual" = "black"),
-                      name = NULL) +
-  labs(x = "Vole density in March", y = "Eggs/fledged ratio") +
-  theme_classic() +
-  theme(legend.position = "top")
-
-```
 
 
 # modelling trait ~ annual fixed effect 
@@ -276,8 +234,10 @@ ggplot(rep, aes(vole_march, fledged)) +
   theme_classic() +
   theme(legend.position = "none") 
 
+```
 
-
+# Plotting the within-between
+```{r} 
 # individuals indicated with grey lines
 many<-rep |>
     add_count(individual_id) |>
@@ -290,66 +250,6 @@ ggplot(many, aes(vole_march, fledged)) +
     theme_classic() +
     theme(legend.position = "none")
 
-
-
-
-```
-
-
-
-
-Hellmann winter index is a measure of how harsh the winter was, based on temperature and snow cover. I want to see if this has an effect on the proportion of eggs fledging.
-
-```{r}
-m5<- lm (fledged~ hellmann_winter, data=rep)
-
-summary(m5)
-
-#Plot
-ggplot(rep, aes(hellmann_winter, fledged)) +
-  geom_point(alpha = 0.5) +
-  geom_smooth(method = "lm") +
-  labs(x = "Hellman winter index", y = "Fledged/eggs ratio")
-
-
-
-set.seed(42)
-
-# pick 20 random individuals (only those with >= 3 observations, so lines are informative)
-ids <- rep |>
-  count(individual_id) |>
-  filter(n >= 3) |>
-  slice_sample(n = 20) |>
-  pull(individual_id)
-
-sampled <- rep |>
-  filter(individual_id %in% ids)
-
-ggplot(rep, aes(hellmann_winter, fledged)) +
-  geom_point(alpha = 0.2, colour = "grey50") +                    
-  geom_line(data = sampled,
-            aes(group = individual_id, colour = factor(individual_id)),
-            linewidth = 0.7, alpha = 0.8) +                        
-  geom_point(data = sampled,
-             aes(colour = factor(individual_id)), size = 1.8) +
-  geom_smooth(method = "lm", colour = "black", linewidth = 1.3) +  
-  labs(x = "Hellman winter index", y = "Fledged/eggs ratio") +
-  theme_classic() +
-  theme(legend.position = "none") 
-
-
-
-# individuals indicated with grey lines
-many<-rep |>
-    add_count(individual_id) |>
-    filter(n>=3)
-
-ggplot(many, aes(hellmann_winter, fledged)) +
-    geom_smooth(aes(group=individual_id), method="lm", color="grey", alpha=0.5, linewidth=0.7, se= FALSE) +
-    geom_smooth(data=rep, method="lm", color="black", linewidth=1.3, fill="grey30") +
-    labs(x = "Hellmann winter index", y = "Fledged/eggs ratio") +
-    theme_classic() +
-    theme(legend.position = "none")
 
 
 ```
