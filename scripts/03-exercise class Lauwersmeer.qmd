@@ -31,6 +31,7 @@ str(data)
 str(data$fact_biometry)
 ```
 
+
 # select the data needed for the exercise
 ```{r}
 # Convert nestbox_id to character
