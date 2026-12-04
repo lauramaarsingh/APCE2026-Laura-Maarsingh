@@ -47,24 +47,24 @@ rep <- rep |>
 # modeling trait~(1|id)
 
 ```{r}
-m1<- glmmTMB::glmmTMB(fledged~(1|individual_id), data=rep)
-summary(m1)
+m1F<- glmmTMB::glmmTMB(fledged~(1|individual_id), data=rep)
+summary(m1F)
 
-# calculating repeatability of clutch size based on m1
+# calculating repeatability of clutch size based on m1F
 # Extract variance components
-var_components <- as.data.frame(glmmTMB::VarCorr(m1)$cond)
+var_components <- as.data.frame(glmmTMB::VarCorr(m1F)$cond)
 print(var_components)
 names(var_components)
 
 # Random effect variance
-var_individual <- as.numeric(glmmTMB::VarCorr(m1)$cond$individual_id[1, 1])
+var_individual <- as.numeric(glmmTMB::VarCorr(m1F)$cond$individual_id[1, 1])
 
 # Residual variance
-var_residual <- sigma(m1)^2
+var_residual <- sigma(m1F)^2
 
 # Calculate repeatability
-R_m1 <- var_individual / (var_individual + var_residual)
-R_m1 #[1] 0.09398407
+R_m1F <- var_individual / (var_individual + var_residual)
+R_m1F #[1] 0.09398407
 
 
 ```
@@ -72,50 +72,50 @@ R_m1 #[1] 0.09398407
 # modelling  trait~(1|id) + (1|yr)
 
 ```{r}
-m2<- glmmTMB::glmmTMB(fledged~(1|individual_id) + (1|year), data=rep)
-summary(m2)
+m2F<- glmmTMB::glmmTMB(fledged~(1|individual_id) + (1|year), data=rep)
+summary(m2F)
 
 
-# calculating repeatability of clutch size based on m2
+# calculating repeatability of clutch size based on m2F
 # Extract variance components
-var_components <- as.data.frame(glmmTMB::VarCorr(m2)$cond)
+var_components <- as.data.frame(glmmTMB::VarCorr(m2F)$cond)
 print(var_components)
 names(var_components)
 
 # Random effect variance
-var_individual <- as.numeric(glmmTMB::VarCorr(m2)$cond$individual_id[1, 1])
+var_individual <- as.numeric(glmmTMB::VarCorr(m2F)$cond$individual_id[1, 1])
 
 # Residual variance
-var_residual <- sigma(m2)^2
+var_residual <- sigma(m2F)^2
 
 # Calculate repeatability
-R_m2 <- var_individual / (var_individual + var_residual)
-R_m2 #[1] 0.09921369
+R_m2F <- var_individual / (var_individual + var_residual)
+R_m2F #[1] 0.09921369
 
 ```
 
 # modelling trait~(1|id) + (1|yr) + annual fixed effect
 
 ```{r}
-m3<- glmmTMB::glmmTMB(fledged~ min_age + (1|individual_id) + (1|year), data=rep)
-summary(m3)
+m3F<- glmmTMB::glmmTMB(fledged~ min_age + (1|individual_id) + (1|year), data=rep)
+summary(m3F)
 
 
-# calculating repeatability of clutch size based on m3
+# calculating repeatability of clutch size based on m3F
 # Extract variance components
-var_components <- as.data.frame(glmmTMB::VarCorr(m3)$cond)
+var_components <- as.data.frame(glmmTMB::VarCorr(m3F)$cond)
 print(var_components)
 names(var_components)
 
 # Random effect variance
-var_individual <- as.numeric(glmmTMB::VarCorr(m3)$cond$individual_id[1, 1])
+var_individual <- as.numeric(glmmTMB::VarCorr(m3F)$cond$individual_id[1, 1])
 
 # Residual variance
-var_residual <- sigma(m3)^2
+var_residual <- sigma(m3F)^2
 
 # Calculate repeatability
-R_m3 <- var_individual / (var_individual + var_residual)
-R_m3 #[1] 0.0838204
+R_m3F <- var_individual / (var_individual + var_residual)
+R_m3F #[1] 0.0838204
 
 ```
 
@@ -133,27 +133,27 @@ rep <- rep |>
   ungroup() 
 
 # Model 4
-m4 <- glmmTMB::glmmTMB(
+m4F <- glmmTMB::glmmTMB(
   fledged ~ age_within + age_between + (1 | individual_id),
   data = rep
 )
-summary(m4)
+summary(m4F)
 
-# calculating repeatability of clutch size based on m4
+# calculating repeatability of clutch size based on m4F
 # Extract variance components
-var_components <- as.data.frame(glmmTMB::VarCorr(m4)$cond)
+var_components <- as.data.frame(glmmTMB::VarCorr(m4F)$cond)
 print(var_components)
 names(var_components)
 
 # Random effect variance
-var_individual <- as.numeric(glmmTMB::VarCorr(m4)$cond$individual_id[1, 1])
+var_individual <- as.numeric(glmmTMB::VarCorr(m4F)$cond$individual_id[1, 1])
 
 # Residual variance
-var_residual <- sigma(m4)^2
+var_residual <- sigma(m4F)^2
 
 # Calculate repeatability
-R_m4 <- var_individual / (var_individual + var_residual)
-R_m4 #[1] 0.07828017
+R_m4F <- var_individual / (var_individual + var_residual)
+R_m4F #[1] 0.07828017
 
 
 
@@ -163,9 +163,9 @@ R_m4 #[1] 0.07828017
 # modelling trait ~ annual fixed effect 
 
 ```{r}
-m5<- lm (fledged~ min_age, data=rep)
+m5F<- lm (fledged~ min_age, data=rep)
 
-summary(m5)
+summary(m5F)
 
 set.seed(42)
 
