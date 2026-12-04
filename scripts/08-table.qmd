@@ -2,11 +2,6 @@
 
 Now I am going to make the table from the layout put on Brightspace. All the model outputs will be included.
 
-```{r}
-m3v <- glmmTMB::glmmTMB(fledged ~ vole_march + (1|individual_id) + (1|year), data = rep)
-m3v_noyr <- glmmTMB::glmmTMB(fledged ~ vole_march + (1|individual_id), data = rep)  
-
-```
 
 ```{r}
 library(glmmTMB)
@@ -14,16 +9,17 @@ library(dplyr)
 library(knitr)
 
 
-# 1. Models that still need fitting / renaming
+#Models that still need fitting / renaming
 # Vole: keep both m3 versions under different names
 m3v <- glmmTMB::glmmTMB(fledged ~ vole_march + (1|individual_id) + (1|year), data = rep)
 m3v_noyr <- glmmTMB::glmmTMB(fledged ~ vole_march + (1|individual_id), data = rep)
+#differences when using year as a random effect or not are very small, but I will keep both models in the table. 
 
 # Age: same extra model for symmetry
 m3F_noyr <- glmmTMB::glmmTMB(fledged ~ min_age + (1|individual_id), data = rep)
 
 
-# 2. Helper functions
+# Helper functions
 fmt <- function(est, lo, hi, d = 3) sprintf("%.*f (%.*f, %.*f)", d, est, d, lo, d, hi)
 
 # Builds one model column (9 rows, same order as the template)
@@ -81,7 +77,7 @@ make_table <- function(m1, m2, m3, m3_noyr, m4, pop, within, between) {
 }
 
 
-# 3. Build the tables
+#Build the tables
 # Age
 tab_age <- make_table(m1F, m2F, m3F, m3F_noyr, m4F,
                       pop = "min_age",
@@ -92,7 +88,7 @@ tab_vole <- make_table(m1, m2, m3v, m3v_noyr, m4v,
                        pop = "vole_march",
                        within = "vole_within", between = "vole_between")
 
-# 4. Show and save
+#Show and save
 kable(tab_age,  caption = "Female age and fledging success (fledged/eggs)")
 kable(tab_vole, caption = "March vole abundance and fledging success (fledged/eggs)")
 
