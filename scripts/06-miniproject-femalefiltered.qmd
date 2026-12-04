@@ -200,7 +200,7 @@ many<-rep |>
 ggplot(many, aes(min_age, fledged)) +
     geom_smooth(aes(group=individual_id), method="lm", color="grey", alpha=0.5, linewidth=0.7, se= FALSE) +
     geom_smooth(data=rep, method="lm", color="black", linewidth=1.3, fill="grey30") +
-    labs(x = "Age", y = "Fledged/eggs ratio") +
+    labs(x = "Female age", y = "Fledged/eggs ratio") +
     theme_classic() +
     theme(legend.position = "none")
 
