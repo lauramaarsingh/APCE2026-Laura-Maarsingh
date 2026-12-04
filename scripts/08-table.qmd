@@ -96,3 +96,31 @@ dir.create(here::here("tables"), showWarnings = FALSE)
 write.csv(tab_age,  here::here("tables", "table_age.csv"),  row.names = FALSE)
 write.csv(tab_vole, here::here("tables", "table_vole.csv"), row.names = FALSE)
 ```
+
+
+copy to docs 
+
+```{r}
+# install.packages(c("flextable", "officer"))   # once
+library(flextable)
+library(officer)
+
+make_ft <- function(tab, caption) {
+  flextable(tab) |>
+    set_caption(caption) |>
+    set_header_labels(Term = "") |>
+    align(j = 2:ncol(tab), align = "center", part = "all") |>
+    bold(i = 1, part = "header") |>
+    hline_top(part = "header", border = fp_border(width = 1.5)) |>
+    hline_bottom(part = "body", border = fp_border(width = 1.5)) |>
+    autofit()
+}
+
+ft_age  <- make_ft(tab_age,  "Table 1. Female age and fledging success (fledged/eggs)")
+ft_vole <- make_ft(tab_vole, "Table 2. March vole abundance and fledging success (fledged/eggs)")
+
+dir.create(here::here("tables"), showWarnings = FALSE)
+
+# both tables in one Word file
+save_as_docx(ft_age, ft_vole, path = here::here("tables", "model_tables.docx"))
+```
