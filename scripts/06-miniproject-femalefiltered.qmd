@@ -200,12 +200,15 @@ many<-rep |>
     add_count(individual_id) |>
     filter(n>=3)
 
-ggplot(many, aes(min_age, fledged)) +
+p_age<-ggplot(many, aes(min_age, fledged)) +
     geom_smooth(aes(group=individual_id), method="lm", color="grey", alpha=0.5, linewidth=0.7, se= FALSE) +
     geom_smooth(data=rep, method="lm", color="black", linewidth=1.3, fill="grey30") +
     labs(x = "Female age", y = "Fledged/eggs ratio") +
     theme_classic() +
     theme(legend.position = "none")
 
+p_age
+
+ggplot2::ggsave(here::here("figures","female_age_fledged.png"), p_age, width = 1920, height = 1200, units = "px")
 
 ```
