@@ -1,6 +1,6 @@
 # mini project
 
-This is a simple mini project for the APCE2026 course. 
+Mini project for the APCE2026 course. 
 
 # First read the setup file for functions as reading your google sheet database. 
 ```{r}

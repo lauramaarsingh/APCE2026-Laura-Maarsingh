@@ -1,6 +1,6 @@
 # mini project
 
-This is a simple mini project for the APCE2026 course. 
+Mini project for the APCE2026 course. 
 
 # First read the setup file for functions as reading your google sheet database. 
 ```{r}
@@ -129,6 +129,7 @@ R_m3v #[1] 0.1468021
 ```
 
 # modelling trait~(1|id) + annual fixed effect
+
 ```{r}
 m3v<- glmmTMB::glmmTMB(fledged~ vole_march + (1|individual_id), data=rep)
 summary(m3v)
@@ -196,7 +197,6 @@ R_m4v #[1] 0.1311788
 
 # modelling trait ~ annual fixed effect 
 
-Now with vole abundance in march
 ```{r}
 m5v<- lm (fledged~ vole_march, data=rep)
 
@@ -251,6 +251,7 @@ p_voles<-ggplot(many, aes(vole_march, fledged)) +
     theme(legend.position = "none")
 
 p_voles
+
 ggplot2::ggsave(here::here("figures","march_vole_densities_fledged.png"), p_voles, width = 1920, height = 1200, units = "px")
 
 ```

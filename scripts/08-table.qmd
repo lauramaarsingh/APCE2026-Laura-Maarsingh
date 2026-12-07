@@ -99,6 +99,14 @@ write.csv(tab_vole, here::here("tables", "table_vole.csv"), row.names = FALSE)
 
 
 copy to docs 
+```{r}
+install.packages("webshot2")   # once; needs Chrome/Edge installed
+dir.create(here::here("tables"), showWarnings = FALSE)
+
+save_as_image(ft_age,  path = here::here("tables", "table_age.png"),  res = 300)
+save_as_image(ft_vole, path = here::here("tables", "table_vole.png"), res = 300)
+```
+
 
 ```{r}
 # install.packages(c("flextable", "officer"))   # once
