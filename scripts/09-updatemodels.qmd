@@ -1,0 +1,135 @@
+```{r}
+library(glmmTMB)
+library(dplyr)
+library(knitr)
+library(flextable)
+library(officer)
+
+# ---------------------------------------------------------------
+# 1. Data (rebuilt from scratch, same filtering as your scripts)
+# ---------------------------------------------------------------
+rep <- data$fact_reproduction |>
+  left_join(data$dim_individuals[, c("individual_id", "sex")], by = "individual_id") |>
+  left_join(data$dim_years, by = "year") |>
+  filter(sex == 1) |>                                   # females only
+  filter(eggs > 0) |>                                   # only clutches with eggs
+  mutate(
+    min_age    = as.numeric(scale(min_age)),            # standardised (note "=" not "==")
+    vole_march = as.numeric(scale(vole_march))
+  ) |>
+  group_by(individual_id) |>
+  mutate(
+    age_between  = mean(min_age),
+    age_within   = min_age - age_between,
+    vole_between = mean(vole_march, na.rm = TRUE),
+    vole_within  = vole_march - vole_between
+  ) |>
+  ungroup()
+
+# ---------------------------------------------------------------
+# 2. Models (every model has its own name)
+# ---------------------------------------------------------------
+# shared by both tables
+m1 <- glmmTMB(fledged ~ (1|individual_id), data = rep)
+m2 <- glmmTMB(fledged ~ (1|individual_id) + (1|year), data = rep)
+
+# age
+m3F      <- glmmTMB(fledged ~ min_age + (1|individual_id) + (1|year), data = rep)
+m3F_noyr <- glmmTMB(fledged ~ min_age + (1|individual_id), data = rep)
+m4F      <- glmmTMB(fledged ~ age_within + age_between + (1|individual_id), data = rep)
+
+# vole density
+m3v      <- glmmTMB(fledged ~ vole_march + (1|individual_id) + (1|year), data = rep)
+m3v_noyr <- glmmTMB(fledged ~ vole_march + (1|individual_id), data = rep)
+m4v      <- glmmTMB(fledged ~ vole_within + vole_between + (1|individual_id), data = rep)
+
+# sanity check: all models should have the same number of observations
+sapply(list(m1 = m1, m2 = m2, m3F = m3F, m3F_noyr = m3F_noyr, m4F = m4F,
+            m3v = m3v, m3v_noyr = m3v_noyr, m4v = m4v), nobs)
+
+# ---------------------------------------------------------------
+# 3. Helper functions
+# ---------------------------------------------------------------
+fmt <- function(est, lo, hi, d = 3) sprintf("%.*f (%.*f, %.*f)", d, est, d, lo, d, hi)
+
+get_col <- function(m, pop = NA, within = NA, between = NA) {
+  ci_fe <- confint(m, parm = "beta_")
+  ci_re <- confint(m, parm = "theta_")
+  vc    <- VarCorr(m)$cond
+
+  fe_row <- function(term) {
+    if (is.na(term)) return("")
+    fmt(ci_fe[term, "Estimate"], ci_fe[term, "2.5 %"], ci_fe[term, "97.5 %"])
+  }
+  re_var <- function(grp) if (grp %in% names(vc)) as.numeric(vc[[grp]][1, 1]) else NA
+  re_row <- function(grp) {
+    v <- re_var(grp)
+    if (is.na(v)) return("")
+    i <- grep(grp, rownames(ci_re))[1]
+    fmt(v, ci_re[i, "2.5 %"]^2, ci_re[i, "97.5 %"]^2)
+  }
+
+  v_id  <- re_var("individual_id")
+  v_yr  <- re_var("year")
+  v_res <- sigma(m)^2
+  v_tot <- v_id + ifelse(is.na(v_yr), 0, v_yr) + v_res
+
+  c(fe_row("(Intercept)"), fe_row(pop), fe_row(within), fe_row(between),
+    re_row("individual_id"), re_row("year"),
+    sprintf("%.3f", v_res),
+    sprintf("%.3f", v_id / v_tot),
+    ifelse(is.na(v_yr), "", sprintf("%.3f", v_yr / v_tot)))
+}
+
+make_table <- function(m1, m2, m3, m3_noyr, m4, pop, within, between) {
+  out <- data.frame(
+    m1      = get_col(m1),
+    m2      = get_col(m2),
+    m3      = get_col(m3, pop = pop),
+    m3_noyr = get_col(m3_noyr, pop = pop),
+    m4      = get_col(m4, within = within, between = between)
+  )
+  cbind(Term = c("Intercept", "Population effect", "Within subject effect",
+                 "Between subject effect", "Variance id", "Variance yr",
+                 "Variance residual", "Repeatability id", "Repeatability yr"),
+        out)
+}
+
+make_ft <- function(tab, caption) {
+  flextable(tab) |>
+    set_caption(caption) |>
+    set_header_labels(Term = "") |>
+    align(j = 2:ncol(tab), align = "center", part = "all") |>
+    bold(part = "header") |>
+    hline_top(part = "header", border = fp_border(width = 1.5)) |>
+    hline_bottom(part = "body", border = fp_border(width = 1.5)) |>
+    autofit()
+}
+
+# ---------------------------------------------------------------
+# 4. Build tables (rerun this block after any model change)
+# ---------------------------------------------------------------
+tab_age  <- make_table(m1, m2, m3F, m3F_noyr, m4F,
+                       pop = "min_age",
+                       within = "age_within", between = "age_between")
+
+tab_vole <- make_table(m1, m2, m3v, m3v_noyr, m4v,
+                       pop = "vole_march",
+                       within = "vole_within", between = "vole_between")
+
+kable(tab_age,  caption = "Female age (standardised) and number of fledglings")
+kable(tab_vole, caption = "March vole abundance (standardised) and number of fledglings")
+
+# ---------------------------------------------------------------
+# 5. Save (overwrites old files)
+# ---------------------------------------------------------------
+dir.create(here::here("tables"), showWarnings = FALSE)
+
+ft_age  <- make_ft(tab_age,  "Table 1. Female age (standardised) and number of fledglings")
+ft_vole <- make_ft(tab_vole, "Table 2. March vole abundance (standardised) and number of fledglings")
+
+save_as_image(ft_age,  path = here::here("tables", "table_age.png"),  res = 300)
+save_as_image(ft_vole, path = here::here("tables", "table_vole.png"), res = 300)
+save_as_docx(ft_age, ft_vole, path = here::here("tables", "model_tables.docx"))
+
+```

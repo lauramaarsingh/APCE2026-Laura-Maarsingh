@@ -22,17 +22,6 @@ str(environ)
 ```
 
 
-# reproductive parameter: fledged/eggs 
-To have a better idea of actual reproductive success I want to look at the proportion of eggs actually fledging. 
-
-```{r}
-rep<- rep |>
-  mutate(fledged = fledged/eggs)|>
-  drop_na(fledged)
-
-
-```
-
 # coupling rep and environ dataframes
 
 ```{r}
@@ -48,7 +37,9 @@ rep <- merge(rep, data$dim_individuals[, c("individual_id", "sex")], by = "indiv
 
 #then filter for female individuals only
 rep <- rep |>
-  filter(sex == 1)
+  filter(sex == 1) |>
+  filter(eggs>0) |>
+  mutate(vole_march = as.numeric(scale(vole_march)))
 
 ```
 
@@ -58,7 +49,7 @@ rep <- rep |>
 m1<- glmmTMB::glmmTMB(fledged~(1|individual_id), data=rep)
 summary(m1)
 
-# calculating repeatability of clutch size based on m1
+# calculating repeatability of fledglings based on m1
 # Extract variance components
 var_components <- as.data.frame(glmmTMB::VarCorr(m1)$cond)
 print(var_components)
@@ -72,7 +63,7 @@ var_residual <- sigma(m1)^2
 
 # Calculate repeatability
 R_m1 <- var_individual / (var_individual + var_residual)
-R_m1 #[1] 0.09961122
+R_m1 
 
 
 ```
@@ -84,7 +75,8 @@ m2<- glmmTMB::glmmTMB(fledged~(1|individual_id) + (1|year), data=rep)
 summary(m2)
 
 
-# calculating repeatability of clutch size based on m2
+
+# calculating repeatability of fledglings based on m2
 # Extract variance components
 var_components <- as.data.frame(glmmTMB::VarCorr(m2)$cond)
 print(var_components)
@@ -98,7 +90,7 @@ var_residual <- sigma(m2)^2
 
 # Calculate repeatability
 R_m2 <- var_individual / (var_individual + var_residual)
-R_m2 #[1] 0.1056731
+R_m2 
 
 ```
 
@@ -110,7 +102,8 @@ m3v<- glmmTMB::glmmTMB(fledged~ vole_march + (1|individual_id)+ (1|year), data=r
 summary(m3v)
 
 
-# calculating repeatability of clutch size based on m3v
+
+# calculating repeatability of fledglings based on m3v
 # Extract variance components
 var_components <- as.data.frame(glmmTMB::VarCorr(m3v)$cond)
 print(var_components)
@@ -124,7 +117,7 @@ var_residual <- sigma(m3v)^2
 
 # Calculate repeatability
 R_m3v <- var_individual / (var_individual + var_residual)
-R_m3v #[1] 0.1468021
+R_m3v 
 
 ```
 
@@ -135,7 +128,8 @@ m3v<- glmmTMB::glmmTMB(fledged~ vole_march + (1|individual_id), data=rep)
 summary(m3v)
 
 
-# calculating repeatability of clutch size based on m3v
+
+# calculating repeatability of fledglings based on m3v
 # Extract variance components
 var_components <- as.data.frame(glmmTMB::VarCorr(m3v)$cond)
 print(var_components)
@@ -149,7 +143,7 @@ var_residual <- sigma(m3v)^2
 
 # Calculate repeatability
 R_m3v <- var_individual / (var_individual + var_residual)
-R_m3v #[1] 0.1329698
+R_m3v 
 
 ```
 
@@ -173,7 +167,7 @@ m4v <- glmmTMB::glmmTMB(
 )
 summary(m4v)
 
-# calculating repeatability of clutch size based on m4v
+# calculating repeatability of fledglings based on m4v
 # Extract variance components
 var_components <- as.data.frame(glmmTMB::VarCorr(m4v)$cond)
 print(var_components)
@@ -187,7 +181,7 @@ var_residual <- sigma(m4v)^2
 
 # Calculate repeatability
 R_m4v <- var_individual / (var_individual + var_residual)
-R_m4v #[1] 0.1311788
+R_m4v 
 
 
 
@@ -206,7 +200,7 @@ summary(m5v)
 ggplot(rep, aes(vole_march, fledged)) +
   geom_point(alpha = 0.5) +
   geom_smooth(method = "lm") +
-  labs(x = "Vole abundance in March", y = "Fledged/eggs ratio")
+  labs(x = "Vole abundance in March", y = "Number of fledglings")
 
 
 
@@ -246,7 +240,7 @@ many<-rep |>
 p_voles<-ggplot(many, aes(vole_march, fledged)) +
     geom_smooth(aes(group=individual_id), method="lm", color="grey", alpha=0.5, linewidth=0.7, se= FALSE) +
     geom_smooth(data=rep, method="lm", color="black", linewidth=1.3, fill="grey30") +
-    labs(x = "Vole abundance in March", y = "Fledged/eggs ratio") +
+    labs(x = "Vole abundance in March", y = "Number of fledglings") +
     theme_classic() +
     theme(legend.position = "none")
 

@@ -1,0 +1,87 @@
+# within and between plot (both age and )
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(glmmTMB)
+
+# 1. models for the figure: m4 for each covariate, with a year random effect added
+m4_age  <- glmmTMB(fledged ~ age_within + age_between +
+                     (1|individual_id) + (1|year), data = rep)
+m4_vole <- glmmTMB(fledged ~ vole_within + vole_between +
+                     (1|individual_id) + (1|year), data = rep)
+
+# 2. predictions: population-level lines (random effects ignored) with 95% bands
+make_pred <- function(m, x, d) {
+  w <- paste0(x, "_within")
+  b <- paste0(x, "_between")
+  grid <- function(v) seq(min(d[[v]], na.rm = TRUE), max(d[[v]], na.rm = TRUE), length.out = 100)
+
+  # within line: vary the within component, hold between at its mean
+  nd_w <- data.frame(individual_id = d$individual_id[1], year = d$year[1], xv = grid(w))
+  nd_w[[w]] <- nd_w$xv
+  nd_w[[b]] <- mean(d[[b]], na.rm = TRUE)
+
+  # between line: vary the between component, hold within at 0
+  nd_b <- data.frame(individual_id = d$individual_id[1], year = d$year[1], xv = grid(b))
+  nd_b[[b]] <- nd_b$xv
+  nd_b[[w]] <- 0
+
+  one <- function(nd, type) {
+    p <- predict(m, newdata = nd, re.form = NA, se.fit = TRUE)
+    data.frame(x = nd$xv, fit = p$fit,
+               lwr = p$fit - 1.96 * p$se.fit,
+               upr = p$fit + 1.96 * p$se.fit,
+               effect = type)
+  }
+  bind_rows(one(nd_w, "Within-individual"), one(nd_b, "Between-individual"))
+}
+
+pred <- bind_rows(
+  make_pred(m4_age,  "age",  rep) |> mutate(covariate = "Female age"),
+  make_pred(m4_vole, "vole", rep) |> mutate(covariate = "Vole index (March)")
+)
+
+# 3. plot
+p_wb <- ggplot(pred, aes(x, fit, colour = effect, fill = effect)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.2, colour = NA) +
+  geom_line(linewidth = 1) +
+  facet_wrap(~ covariate, scales = "free_x") +
+  scale_colour_manual(values = c("Within-individual"  = "#1b9e77",
+                                 "Between-individual" = "#d95f02")) +
+  scale_fill_manual(values = c("Within-individual"  = "#1b9e77",
+                               "Between-individual" = "#d95f02")) +
+  labs(x = "Standardised covariate (SD units)",
+       y = "Predicted number of fledglings",
+       colour = NULL, fill = NULL) +
+  theme_classic() +
+  theme(legend.position = "bottom")
+
+p_wb
+
+dir.create(here::here("figures"), showWarnings = FALSE)
+ggsave(here::here("figures", "fig_within_between.png"), p_wb,
+       width = 8, height = 4, dpi = 300)
+
+
+```
+
+
+# confidence interval differences
+```{r}
+m_diff_age <- glmmTMB::glmmTMB(
+  fledged ~ min_age + age_between + (1|individual_id),
+  data = rep
+)
+confint(m_diff_age, parm = "beta_")
+# age_between row = difference between the between- and within-effect
+# CI excluding 0 -> the two effects differ significantly
+
+m_diff_vole <- glmmTMB::glmmTMB(
+  fledged ~ vole_march + vole_between + (1|individual_id),
+  data = rep
+)
+confint(m_diff_vole, parm = "beta_")
+
+
+```
